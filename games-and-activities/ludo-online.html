@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ludo Night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --table:#E7E4DB;
+  --table-2:#DBD7CB;
+  --panel:#FBFAF5;
+  --panel-2:#F2EFE6;
+  --line:#D5D0C2;
+  --ink:#1B1F26;
+  --muted:#6B7079;
+  --brass:#A2711A;
+  --brass-fill:#EFE0BC;
+  --board:#FBF8F1;
+  --board-line:#B4AE9F;
+  --board-ink:#1B1F26;
+  --shadow:0 1px 2px rgba(28,24,14,.07), 0 10px 30px rgba(28,24,14,.10);
+  --red:#CE4040;
+  --green:#3D9152;
+  --yellow:#DDAB1F;
+  --blue:#3A6DC0;
+  --focus:#A2711A;
+  --btn-fg:#FFFCF3;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --table:#131A21;
+    --table-2:#0D1319;
+    --panel:#1A222B;
+    --panel-2:#212B35;
+    --line:#2E3945;
+    --ink:#ECE7DA;
+    --muted:#939DA9;
+    --brass:#E0A33A;
+    --brass-fill:#3B3221;
+    --board:#EAE4D6;
+    --board-line:#8B8577;
+    --board-ink:#1B1F26;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 14px 34px rgba(0,0,0,.42);
+    --focus:#E0A33A;
+    --btn-fg:#1A1509;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --table:#131A21;
+  --table-2:#0D1319;
+  --panel:#1A222B;
+  --panel-2:#212B35;
+  --line:#2E3945;
+  --ink:#ECE7DA;
+  --muted:#939DA9;
+  --brass:#E0A33A;
+  --brass-fill:#3B3221;
+  --board:#EAE4D6;
+  --board-line:#8B8577;
+  --board-ink:#1B1F26;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 14px 34px rgba(0,0,0,.42);
+  --focus:#E0A33A;
+  --btn-fg:#1A1509;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:
+    radial-gradient(1200px 700px at 50% -10%, var(--table) 0%, var(--table-2) 100%);
+  color:var(--ink);
+  font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  font-size:15px;
+  line-height:1.5;
+  min-height:100vh;
+}
+h1,h2,h3{font-family:Fraunces,Georgia,"Times New Roman",serif;font-weight:700;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+
+.wrap{max-width:1140px;margin:0 auto;padding:22px 20px 40px}
+
+header.top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.wordmark{font-size:28px;letter-spacing:-.01em}
+.wordmark .n{color:var(--brass)}
+.tag{font-size:12.5px;color:var(--muted);letter-spacing:.02em}
+.top-spacer{flex:1}
+.ghost{
+  background:transparent;border:1px solid var(--line);border-radius:999px;
+  padding:6px 14px;font-size:13px;cursor:pointer;color:var(--muted);
+}
+.ghost:hover{color:var(--ink);border-color:var(--brass)}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:26px;align-items:start}
+@media (max-width:920px){.app{grid-template-columns:1fr;gap:18px}}
+
+/* ---------- board ---------- */
+.board-wrap{
+  position:relative;width:100%;max-width:min(74vh,620px);margin:0 auto;
+  aspect-ratio:1/1;border-radius:10px;
+  background:var(--board);
+  box-shadow:var(--shadow);
+  padding:0;
+  border:1px solid var(--board-line);
+}
+#svgHost{position:absolute;inset:0}
+.board-wrap svg{display:block;width:100%;height:100%;border-radius:9px}
+.face{fill:var(--board)}
+.cell{fill:var(--board);stroke:var(--board-line);stroke-width:.02}
+.yard{stroke:rgba(0,0,0,.28);stroke-width:.03}
+.yard-inner{fill:var(--board);stroke:rgba(0,0,0,.12);stroke-width:.02}
+.seat-ring{fill:none;stroke:rgba(0,0,0,.16);stroke-width:.03}
+.star{fill:var(--board);stroke:var(--board-line);stroke-width:.035}
+.arrow{opacity:.9}
+.arrow-on-color{fill:var(--board)}
+.centre-line{fill:none;stroke:rgba(0,0,0,.3);stroke-width:.03}
+.c0{fill:var(--red)}.c1{fill:var(--green)}.c2{fill:var(--yellow)}.c3{fill:var(--blue)}
+.tri{stroke:var(--board);stroke-width:.05}
+
+/* tokens */
+.tok{
+  position:absolute;width:5.4%;aspect-ratio:1/1;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  border:1.5px solid rgba(0,0,0,.45);
+  box-shadow:0 1px 2px rgba(0,0,0,.3);
+  transition:left .28s cubic-bezier(.34,1.2,.5,1), top .28s cubic-bezier(.34,1.2,.5,1), width .2s ease, opacity .2s ease;
+  display:grid;place-items:center;cursor:default;padding:0;background-clip:padding-box;
+}
+.tok::after{content:"";width:34%;height:34%;border-radius:50%;background:rgba(255,255,255,.9)}
+.tok.yard{width:6.2%}
+.tok.home{width:4%;opacity:.92}
+.tok.c0{background:var(--red)}
+.tok.c1{background:var(--green)}
+.tok.c2{background:var(--yellow)}
+.tok.c3{background:var(--blue)}
+.tok.playable{cursor:pointer;animation:bob 1.1s ease-in-out infinite;box-shadow:0 0 0 2px #FFFDF6,0 0 0 5px var(--brass),0 3px 9px rgba(0,0,0,.45);z-index:3}
+.tok.playable:hover{filter:brightness(1.08)}
+@keyframes bob{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-62%)}}
+@media (prefers-reduced-motion:reduce){
+  .tok{transition:none}
+  .tok.playable{animation:none}
+}
+
+/* ---------- rail ---------- */
+.rail{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.card-h{
+  display:flex;align-items:center;gap:8px;justify-content:space-between;
+  padding:11px 14px;border-bottom:1px solid var(--line);background:var(--panel-2);
+}
+.card-h h2{font-size:14px;font-family:"IBM Plex Sans",sans-serif;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card-b{padding:14px}
+
+/* turn card */
+.turn{display:flex;align-items:center;gap:12px}
+.turn .disc{width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(0,0,0,.35);flex:none}
+.turn .who{font-family:Fraunces,serif;font-size:20px;line-height:1.15}
+.turn .sub{font-size:12.5px;color:var(--muted)}
+.msg{margin-top:10px;font-size:13px;color:var(--muted);min-height:20px}
+.msg b{color:var(--ink);font-weight:600}
+
+.roll-row{display:flex;gap:12px;align-items:center;margin-top:12px}
+.die{
+  width:62px;height:62px;flex:none;border-radius:12px;background:var(--board);
+  border:1px solid var(--board-line);box-shadow:0 2px 6px rgba(0,0,0,.18);
+  display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;gap:3px;
+}
+.die i{display:block;border-radius:50%;background:var(--board-ink);opacity:0;transition:opacity .08s}
+.die[data-face="1"] i:nth-child(5),
+.die[data-face="2"] i:nth-child(3),.die[data-face="2"] i:nth-child(7),
+.die[data-face="3"] i:nth-child(3),.die[data-face="3"] i:nth-child(5),.die[data-face="3"] i:nth-child(7),
+.die[data-face="4"] i:nth-child(1),.die[data-face="4"] i:nth-child(3),.die[data-face="4"] i:nth-child(7),.die[data-face="4"] i:nth-child(9),
+.die[data-face="5"] i:nth-child(1),.die[data-face="5"] i:nth-child(3),.die[data-face="5"] i:nth-child(5),.die[data-face="5"] i:nth-child(7),.die[data-face="5"] i:nth-child(9),
+.die[data-face="6"] i:nth-child(1),.die[data-face="6"] i:nth-child(3),.die[data-face="6"] i:nth-child(4),.die[data-face="6"] i:nth-child(6),.die[data-face="6"] i:nth-child(7),.die[data-face="6"] i:nth-child(9){opacity:1}
+.die.rolling{animation:tumble .42s ease-in-out}
+@keyframes tumble{0%{transform:rotate(0) scale(1)}35%{transform:rotate(-14deg) scale(1.08)}70%{transform:rotate(11deg) scale(.97)}100%{transform:rotate(0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.die.rolling{animation:none}}
+
+.btn{
+  flex:1;border:1px solid var(--brass);background:var(--brass);color:#fff;
+  border-radius:10px;padding:12px 14px;font-weight:600;font-size:15px;cursor:pointer;
+  transition:filter .12s,opacity .12s;color:var(--btn-fg);
+}
+.btn:hover:not(:disabled){filter:brightness(1.06)}
+.btn:disabled{opacity:.42;cursor:default}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.sec:hover{border-color:var(--brass)}
+
+/* players */
+.seats{display:flex;flex-direction:column}
+.seat{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.seat:last-child{border-bottom:0}
+.seat.active{background:var(--brass-fill)}
+.seat .disc{width:16px;height:16px;border-radius:50%;flex:none;border:1.5px solid rgba(0,0,0,.35)}
+.seat .nm{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .pips{display:flex;gap:3px}
+.seat .pips b{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;opacity:.35}
+.seat .pips b.in{opacity:1;background:currentColor}
+.badge{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+.badge.luck{color:var(--brass);border-color:var(--brass)}
+.place{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--brass)}
+
+/* setup */
+.setup-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.setup-row:last-of-type{border-bottom:0}
+.setup-row .disc{width:18px;height:18px;border-radius:50%;flex:none;border:1.5px solid rgba(0,0,0,.35)}
+input[type=text]{
+  flex:1;min-width:0;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;
+  padding:7px 9px;font:inherit;font-size:13.5px;color:var(--ink);
+}
+input[type=text]:disabled{opacity:.45}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{border:0;background:transparent;padding:6px 9px;font-size:12px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--brass-fill);color:var(--brass);font-weight:600}
+.count-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.count-row .lbl{font-size:12.5px;color:var(--muted);flex:1}
+
+details.rules{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+details.rules summary{cursor:pointer;font-size:13px;color:var(--muted);list-style:none;display:flex;justify-content:space-between}
+details.rules summary::-webkit-details-marker{display:none}
+details.rules summary::after{content:"+";color:var(--brass);font-weight:600}
+details.rules[open] summary::after{content:"–"}
+.rule{display:flex;gap:9px;align-items:flex-start;padding:7px 0;font-size:13px}
+.rule input{margin-top:3px;accent-color:var(--brass);flex:none}
+.rule span small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35}
+
+.legend{font-size:12px;color:var(--muted);line-height:1.6}
+.legend .k{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+.hist{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);max-height:104px;overflow-y:auto;line-height:1.7}
+
+footer{margin-top:26px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+footer a{color:var(--brass)}
+
+.banner{
+  display:none;margin-bottom:14px;padding:12px 14px;border-radius:12px;
+  background:var(--brass-fill);border:1px solid var(--brass);color:var(--ink);
+  font-size:14px;
+}
+.banner.show{display:block}
+.banner b{font-family:Fraunces,serif;font-size:17px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1 class="wordmark">Ludo <span class="n">Night</span></h1>
+    <span class="tag">Pass one device around the table, or fill the empty seats with the computer.</span>
+    <span class="top-spacer"></span>
+    <button class="ghost" id="themeBtn" type="button">Theme</button>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="app">
+    <div>
+      <div class="board-wrap" id="boardWrap">
+        <div id="svgHost"></div>
+      </div>
+      <p class="legend" style="margin:14px auto 0;max-width:620px">
+        <span class="k" style="background:var(--red)"></span>Coloured square = that player's start &nbsp;·&nbsp;
+        ★ = safe, no captures &nbsp;·&nbsp; coloured lane = home run &nbsp;·&nbsp; arrows = direction of travel.
+        Matches the printable board in this folder, so a half-finished game moves between paper and screen.
+      </p>
+    </div>
+
+    <div class="rail">
+
+      <!-- SETUP -->
+      <section class="card" id="setupCard">
+        <div class="card-h"><h2>Table setup</h2></div>
+        <div class="card-b">
+          <div class="count-row">
+            <span class="lbl">Players</span>
+            <div class="seg" id="countSeg">
+              <button type="button" data-n="2">2</button>
+              <button type="button" data-n="3">3</button>
+              <button type="button" data-n="4" aria-pressed="true">4</button>
+            </div>
+          </div>
+          <div id="setupSeats"></div>
+
+          <details class="rules">
+            <summary>House rules</summary>
+            <div id="ruleList"></div>
+          </details>
+
+          <button class="btn" id="startBtn" type="button" style="width:100%;margin-top:14px">Start game</button>
+        </div>
+      </section>
+
+      <!-- PLAY -->
+      <section class="card" id="turnCard" hidden>
+        <div class="card-h"><h2>Turn</h2><span class="badge" id="rollNo">Round 1</span></div>
+        <div class="card-b">
+          <div class="turn">
+            <span class="disc" id="turnDisc"></span>
+            <div>
+              <div class="who" id="turnName">—</div>
+              <div class="sub" id="turnSub">—</div>
+            </div>
+          </div>
+          <div class="roll-row">
+            <div class="die" id="die" data-face="1" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <button class="btn" id="rollBtn" type="button">Roll</button>
+          </div>
+          <p class="msg" id="msg"></p>
+        </div>
+      </section>
+
+      <section class="card" id="playersCard" hidden>
+        <div class="card-h"><h2>Players</h2><button class="ghost" id="newBtn" type="button">New game</button></div>
+        <div class="seats" id="seatList"></div>
+      </section>
+
+      <section class="card" id="logCard" hidden>
+        <div class="card-h"><h2>What just happened</h2></div>
+        <div class="card-b"><div class="hist" id="hist"></div></div>
+      </section>
+
+    </div>
+  </div>
+
+  <footer>
+    <span>Free template from <a href="https://www.freebietemplate.com">freebietemplate.com</a> — plays offline, nothing to install, no account.</span>
+    <span>Every roll is a plain random 1–6. Handicaps only apply when a seat shows the LUCKY badge.</span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+(function(){
+
+/* ------------------------------------------------------------------ board model */
+function buildTrack(){
+  const t=[];
+  for(let c=1;c<6;c++) t.push([c,6]);
+  for(let r=5;r>=0;r--) t.push([6,r]);
+  t.push([7,0]);
+  for(let r=0;r<6;r++) t.push([8,r]);
+  for(let c=9;c<15;c++) t.push([c,6]);
+  t.push([14,7]);
+  for(let c=14;c>8;c--) t.push([c,8]);
+  for(let r=9;r<15;r++) t.push([8,r]);
+  t.push([7,14]);
+  for(let r=14;r>8;r--) t.push([6,r]);
+  for(let c=5;c>=0;c--) t.push([c,8]);
+  t.push([0,7]);
+  t.push([0,6]);
+  return t;
+}
+const TRACK = buildTrack();               // 52 cells, clockwise
+const START = [0,13,26,39];               // track index of each colour's start
+const HOME = [
+  [[1,7],[2,7],[3,7],[4,7],[5,7]],
+  [[7,1],[7,2],[7,3],[7,4],[7,5]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9]]
+];
+const YARD = [[0,0],[9,0],[9,9],[0,9]];
+const ENTRY = [[0,7,"right"],[7,0,"down"],[14,7,"left"],[7,14,"up"]];
+const START_DIR = ["right","down","left","up"];
+const SAFE = new Set(START.concat(START.map(function(s){return (s+8)%52;})));
+const CNAME = ["Red","Green","Yellow","Blue"];
+const CVAR  = ["var(--red)","var(--green)","var(--yellow)","var(--blue)"];
+const LAST_TRACK = 50, LAST_HOME = 55, DONE = 56;
+
+const YARD_SLOTS = YARD.map(function(o){
+  return [[o[0]+1.6,o[1]+1.6],[o[0]+4.4,o[1]+1.6],[o[0]+1.6,o[1]+4.4],[o[0]+4.4,o[1]+4.4]];
+});
+const CENTRE_SLOTS = [
+  [[6.62,7.32],[6.98,7.32],[6.62,7.68],[6.98,7.68]],
+  [[7.32,6.62],[7.68,6.62],[7.32,6.98],[7.68,6.98]],
+  [[8.02,7.32],[8.38,7.32],[8.02,7.68],[8.38,7.68]],
+  [[7.32,8.02],[7.68,8.02],[7.32,8.38],[7.68,8.38]]
+];
+
+/* ------------------------------------------------------------------ svg board */
+function arrowPts(c,r,dir,s){
+  const x=c+0.5, y=r+0.5, a=s||0.30;
+  const m={
+    right:[[-a*0.7,-a],[-a*0.7,a],[a*0.85,0]],
+    left:[[a*0.7,-a],[a*0.7,a],[-a*0.85,0]],
+    down:[[-a,-a*0.7],[a,-a*0.7],[0,a*0.85]],
+    up:[[-a,a*0.7],[a,a*0.7],[0,-a*0.85]]
+  }[dir];
+  return m.map(function(p){return (x+p[0]).toFixed(3)+","+(y+p[1]).toFixed(3);}).join(" ");
+}
+function starPts(c,r){
+  const x=c+0.5,y=r+0.5,R=0.36,ri=0.16,out=[];
+  for(let i=0;i<10;i++){
+    const rad=i%2===0?R:ri, ang=-Math.PI/2+i*Math.PI/5;
+    out.push((x+rad*Math.cos(ang)).toFixed(3)+","+(y+rad*Math.sin(ang)).toFixed(3));
+  }
+  return out.join(" ");
+}
+function boardSVG(){
+  const s=['<svg viewBox="0 0 15 15" role="img" aria-label="Ludo board">'];
+  s.push('<rect class="face" x="0" y="0" width="15" height="15"/>');
+
+  const cells={};
+  TRACK.forEach(function(p){cells[p[0]+","+p[1]]=1;});
+  HOME.forEach(function(a){a.forEach(function(p){cells[p[0]+","+p[1]]=1;});});
+  Object.keys(cells).forEach(function(k){
+    const p=k.split(",");
+    s.push('<rect class="cell" x="'+p[0]+'" y="'+p[1]+'" width="1" height="1"/>');
+  });
+
+  for(let c=0;c<4;c++){
+    HOME[c].forEach(function(p){
+      s.push('<rect class="c'+c+'" x="'+p[0]+'" y="'+p[1]+'" width="1" height="1" stroke="rgba(0,0,0,.18)" stroke-width=".02"/>');
+    });
+    const st=TRACK[START[c]];
+    s.push('<rect class="c'+c+'" x="'+st[0]+'" y="'+st[1]+'" width="1" height="1" stroke="rgba(0,0,0,.18)" stroke-width=".02"/>');
+    s.push('<polygon class="arrow arrow-on-color" points="'+arrowPts(st[0],st[1],START_DIR[c])+'"/>');
+    const e=ENTRY[c];
+    s.push('<polygon class="arrow c'+c+'" points="'+arrowPts(e[0],e[1],e[2])+'"/>');
+  }
+
+  START.forEach(function(s0){
+    const p=TRACK[(s0+8)%52];
+    s.push('<polygon class="star" points="'+starPts(p[0],p[1])+'"/>');
+  });
+
+  for(let c=0;c<4;c++){
+    const o=YARD[c];
+    s.push('<rect class="c'+c+' yard" x="'+o[0]+'" y="'+o[1]+'" width="6" height="6"/>');
+    s.push('<rect class="yard-inner" x="'+(o[0]+0.85)+'" y="'+(o[1]+0.85)+'" width="4.3" height="4.3" rx="0.3"/>');
+    YARD_SLOTS[c].forEach(function(p){
+      s.push('<circle class="seat-ring" cx="'+p[0]+'" cy="'+p[1]+'" r="0.42"/>');
+    });
+  }
+
+  const tri=[
+    [[6,6],[6,9],[7.5,7.5],0],
+    [[6,6],[9,6],[7.5,7.5],1],
+    [[9,6],[9,9],[7.5,7.5],2],
+    [[6,9],[9,9],[7.5,7.5],3]
+  ];
+  tri.forEach(function(t){
+    s.push('<polygon class="c'+t[3]+' tri" points="'+t[0].join(",")+" "+t[1].join(",")+" "+t[2].join(",")+'"/>');
+  });
+  s.push('<rect class="centre-line" x="6" y="6" width="3" height="3"/>');
+  s.push('</svg>');
+  return s.join("");
+}
+
+/* ------------------------------------------------------------------ state */
+const DEFAULT_RULES = {
+  kindStart:false, everyoneOut:false, noCapture:false, gentle:false,
+  exact:true, blocks:true, captureBonus:false, threeSixes:true
+};
+const SEATING = {2:[0,2], 3:[0,1,2], 4:[0,1,2,3]};
+
+let G = null;
+let busy = false;
+let setupCfg = {
+  n:4,
+  names:["Player 1","Player 2","Player 3","Player 4"],
+  kinds:["human","human","human","human"],
+  lucky:[false,false,false,false],
+  rules:Object.assign({},DEFAULT_RULES)
+};
+
+const $ = function(id){return document.getElementById(id);};
+
+function newGame(cfg){
+  const cols = SEATING[cfg.n];
+  return {
+    rules:Object.assign({},cfg.rules),
+    seats: cols.map(function(c,i){
+      return {
+        c:c,
+        name:(cfg.names[i]||"").trim() || CNAME[c],
+        kind:cfg.kinds[i],
+        lucky:!!cfg.lucky[i],
+        tokens:[cfg.rules.everyoneOut?0:-1,cfg.rules.everyoneOut?0:-1,
+                cfg.rules.everyoneOut?0:-1,cfg.rules.everyoneOut?0:-1],
+        place:0
+      };
+    }),
+    turn:0, die:null, sixes:0, round:1, phase:"roll", legal:[], log:[], over:false
+  };
+}
+
+/* ------------------------------------------------------------------ rules engine */
+function cellOf(c,step){
+  if(step<0||step>DONE) return null;
+  if(step<=LAST_TRACK) return TRACK[(START[c]+step)%52];
+  if(step<=LAST_HOME) return HOME[c][step-51];
+  return null;
+}
+function absIndex(c,step){ return (START[c]+step)%52; }
+
+function occupancy(){
+  const map={};
+  G.seats.forEach(function(s,si){
+    s.tokens.forEach(function(step,ti){
+      if(step>=0 && step<=LAST_TRACK){
+        const k=absIndex(s.c,step);
+        (map[k]=map[k]||[]).push({s:si,t:ti});
+      }
+    });
+  });
+  return map;
+}
+
+function legalMoves(si,die){
+  const s=G.seats[si], R=G.rules, occ=occupancy(), out=[];
+  if(s.place) return out;
+  for(let t=0;t<4;t++){
+    const from=s.tokens[t];
+    if(from===DONE) continue;
+    let to;
+    if(from<0){
+      if(!(die===6 || (R.kindStart && die===1))) continue;
+      to=0;
+    } else {
+      to=from+die;
+      if(to>DONE){ if(R.exact) continue; to=DONE; }
+    }
+    // blocks: two or more enemy tokens on a track cell stop you passing or landing
+    if(R.blocks){
+      let blocked=false;
+      const lo=(from<0?0:from+1), hi=Math.min(to,LAST_TRACK);
+      for(let step=lo;step<=hi;step++){
+        const here=occ[absIndex(s.c,step)]||[];
+        const bySeat={};
+        here.forEach(function(o){ if(o.s!==si) bySeat[o.s]=(bySeat[o.s]||0)+1; });
+        if(Object.keys(bySeat).some(function(k){return bySeat[k]>=2;})){ blocked=true; break; }
+      }
+      if(blocked) continue;
+    }
+    out.push({t:t,from:from,to:to});
+  }
+  return out;
+}
+
+function applyMove(si,mv){
+  const s=G.seats[si], R=G.rules;
+  s.tokens[mv.t]=mv.to;
+  let captured=[];
+  if(mv.to>=0 && mv.to<=LAST_TRACK && !R.noCapture){
+    const cell=absIndex(s.c,mv.to);
+    if(!SAFE.has(cell)){
+      G.seats.forEach(function(o,oi){
+        if(oi===si) return;
+        o.tokens.forEach(function(step,ti){
+          if(step>=0 && step<=LAST_TRACK && absIndex(o.c,step)===cell){
+            o.tokens[ti] = R.gentle ? Math.max(0,step-6) : -1;
+            captured.push({seat:oi,name:o.name});
+          }
+        });
+      });
+    }
+  }
+  return captured;
+}
+
+function finishedCount(s){ return s.tokens.filter(function(x){return x===DONE;}).length; }
+
+/* ------------------------------------------------------------------ rendering */
+function renderBoard(){ $("svgHost").innerHTML = boardSVG(); }
+
+function tokenPos(seat,ti){
+  const s=G.seats[seat], step=s.tokens[ti], c=s.c;
+  if(step<0) return {p:YARD_SLOTS[c][ti], cls:"yard"};
+  if(step===DONE) return {p:CENTRE_SLOTS[c][ti], cls:"home"};
+  const cell=cellOf(c,step);
+  return {p:[cell[0]+0.5,cell[1]+0.5], cls:""};
+}
+
+function renderTokens(){
+  const wrap=$("boardWrap");
+  // group track tokens sharing a cell so they fan out instead of hiding each other
+  const share={};
+  G.seats.forEach(function(s,si){
+    s.tokens.forEach(function(step,ti){
+      if(step>=0 && step<=LAST_HOME){
+        const key = step<=LAST_TRACK ? "t"+absIndex(s.c,step) : "h"+s.c+"-"+step;
+        (share[key]=share[key]||[]).push(si+"-"+ti);
+      }
+    });
+  });
+
+  G.seats.forEach(function(s,si){
+    s.tokens.forEach(function(step,ti){
+      const id="tok-"+si+"-"+ti;
+      let el=document.getElementById(id);
+      if(!el){
+        el=document.createElement("button");
+        el.id=id; el.type="button";
+        wrap.appendChild(el);
+      }
+      const pos=tokenPos(si,ti);
+      let x=pos.p[0], y=pos.p[1];
+      if(step>=0 && step<=LAST_HOME){
+        const key = step<=LAST_TRACK ? "t"+absIndex(s.c,step) : "h"+s.c+"-"+step;
+        const grp=share[key], idx=grp.indexOf(si+"-"+ti);
+        if(grp.length>1){
+          x += (idx-(grp.length-1)/2)*0.30;
+          y += (idx-(grp.length-1)/2)*0.13;
+        }
+      }
+      const playable = !G.over && G.phase==="move" && G.turn===si &&
+                       G.legal.some(function(m){return m.t===ti;}) &&
+                       G.seats[si].kind==="human";
+      el.className="tok c"+s.c+(pos.cls?" "+pos.cls:"")+(playable?" playable":"");
+      el.style.left=(x/15*100)+"%";
+      el.style.top=(y/15*100)+"%";
+      el.disabled=!playable;
+      el.setAttribute("aria-label", s.name+" token "+(ti+1)+
+        (step<0?" in the yard":step===DONE?" home":" on square "+step));
+      el.onclick = playable ? function(){ humanMove(ti); } : null;
+    });
+  });
+}
+
+function renderSeats(){
+  const host=$("seatList");
+  host.innerHTML = G.seats.map(function(s,i){
+    const done=finishedCount(s);
+    const pips=[0,1,2,3].map(function(k){return '<b class="'+(k<done?"in":"")+'"></b>';}).join("");
+    return '<div class="seat'+(i===G.turn&&!G.over?" active":"")+'">'+
+      '<span class="disc" style="background:'+CVAR[s.c]+'"></span>'+
+      '<span class="nm">'+esc(s.name)+'</span>'+
+      (s.kind==="cpu"?'<span class="badge">CPU</span>':'')+
+      (s.lucky?'<span class="badge luck">Lucky</span>':'')+
+      (s.place?'<span class="place">#'+s.place+'</span>':'')+
+      '<span class="pips" style="color:'+CVAR[s.c]+'">'+pips+'</span>'+
+    '</div>';
+  }).join("");
+}
+
+function renderTurn(){
+  const s=G.seats[G.turn];
+  $("turnDisc").style.background=CVAR[s.c];
+  $("turnName").textContent = G.over ? "Game over" : s.name;
+  $("rollNo").textContent = "Round "+G.round;
+  let sub;
+  if(G.over) sub = "Tap New game to deal again.";
+  else if(s.kind==="cpu") sub = "Computer is thinking…";
+  else if(G.phase==="roll") sub = "Tap Roll — or press R.";
+  else sub = "Tap a glowing token to move it.";
+  $("turnSub").textContent=sub;
+  $("rollBtn").disabled = G.over || busy || G.phase!=="roll" || s.kind==="cpu";
+  $("rollBtn").textContent = (!G.over && G.phase==="move" && s.kind==="human") ? "Pick a token" : "Roll";
+  $("die").dataset.face = G.die || 1;
+  $("hist").innerHTML = G.log.slice(-40).reverse().map(esc).join("<br>");
+}
+
+function render(){ renderTokens(); renderSeats(); renderTurn(); save(); }
+
+function esc(t){ return String(t).replace(/[&<>"]/g,function(m){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m];}); }
+
+function say(html){ $("msg").innerHTML=html; }
+function log(line){ G.log.push(line); }
+
+/* ------------------------------------------------------------------ turn flow */
+function rollDie(seat){
+  let v = 1 + Math.floor(Math.random()*6);
+  // "Lucky" is an openly declared handicap: the seat shows a LUCKY badge to
+  // everyone at the table. One re-roll when a low number would waste the turn.
+  if(seat.lucky && v<3 && Math.random()<0.5) v = 1 + Math.floor(Math.random()*6);
+  return v;
+}
+
+function beginTurn(){
+  G.phase="roll"; G.die=null; G.legal=[];
+  const s=G.seats[G.turn];
+  if(s.place){ nextSeat(); return; }
+  render();
+  if(s.kind==="cpu"){ busy=true; renderTurn(); setTimeout(doRoll,650); }
+}
+
+function doRoll(){
+  if(G.over) return;
+  const s=G.seats[G.turn];
+  const die=rollDie(s);
+  G.die=die;
+  busy=true;
+  const dieEl=$("die");
+  dieEl.classList.remove("rolling"); void dieEl.offsetWidth; dieEl.classList.add("rolling");
+  let flick=0;
+  const spin=setInterval(function(){ dieEl.dataset.face=1+Math.floor(Math.random()*6); if(++flick>4) clearInterval(spin); },70);
+
+  setTimeout(function(){
+    clearInterval(spin);
+    dieEl.dataset.face=die;
+    G.sixes = die===6 ? G.sixes+1 : 0;
+
+    if(die===6 && G.sixes===3 && G.rules.threeSixes){
+      say("<b>Teen chhakke</b> — three sixes in a row, the whole turn is lost.");
+      log(s.name+" rolled a third 6 — turn lost.");
+      G.sixes=0; busy=false; endTurn(false); return;
+    }
+
+    G.legal=legalMoves(G.turn,die);
+    if(!G.legal.length){
+      say("Rolled <b>"+die+"</b> — no legal move.");
+      log(s.name+" rolled "+die+", nothing to move.");
+      busy=false;
+      endTurn(die===6);
+      return;
+    }
+    G.phase="move";
+    say("Rolled <b>"+die+"</b>."+(s.kind==="human"?" Pick a token.":""));
+    busy = s.kind==="cpu";
+    render();
+    if(s.kind==="cpu") setTimeout(function(){ doMove(chooseCpu(G.legal)); },600);
+    else if(G.legal.length===1) setTimeout(function(){ if(G.phase==="move") doMove(G.legal[0]); },260);
+  },430);
+}
+
+function humanMove(ti){
+  if(busy||G.phase!=="move") return;
+  const mv=G.legal.filter(function(m){return m.t===ti;})[0];
+  if(mv) doMove(mv);
+}
+
+function doMove(mv){
+  busy=true;
+  const si=G.turn, s=G.seats[si], die=G.die;
+  const captured=applyMove(si,mv);
+  const finished = mv.to===DONE;
+  G.phase="rolled"; G.legal=[];
+  let note = s.name+" moved "+die+".";
+  if(captured.length){
+    const names=captured.map(function(c){return c.name;}).join(" & ");
+    note = s.name+" sent "+names+" "+(G.rules.gentle?"back six":"home")+"!";
+    say("<b>"+esc(s.name)+"</b> caught "+esc(names)+".");
+  } else if(finished){
+    note = s.name+" got a token home ("+finishedCount(s)+"/4).";
+    say("<b>Home!</b> "+esc(s.name)+" has "+finishedCount(s)+" of 4 in.");
+  }
+  log(note);
+  render();
+
+  setTimeout(function(){
+    busy=false;
+    if(finishedCount(s)===4 && !s.place){
+      s.place = G.seats.filter(function(x){return x.place;}).length+1;
+      log(s.name+" is home — place #"+s.place+".");
+      const left=G.seats.filter(function(x){return !x.place;}).length;
+      if(s.place===1) showBanner("<b>"+esc(s.name)+" wins.</b> "+(left>1?"Play on for second place, or start a new game.":""));
+      if(left<=1){ G.over=true; render(); return; }
+    }
+    const extra = (die===6) || (G.rules.captureBonus && captured.length>0);
+    endTurn(extra);
+  },320);
+}
+
+function endTurn(extraRoll){
+  if(G.over) return;
+  if(extraRoll){
+    G.phase="roll"; G.die=G.die; G.legal=[];
+    const s=G.seats[G.turn];
+    if(s.kind==="cpu"){ busy=true; render(); setTimeout(doRoll,600); }
+    else {
+      busy=false;
+      say(G.die===6 ? "Rolled a 6 — <b>roll again.</b>" : "Capture bonus — <b>roll again.</b>");
+      render();
+    }
+    return;
+  }
+  G.sixes=0;
+  nextSeat();
+}
+
+function nextSeat(){
+  const before=G.turn;
+  let guard=0;
+  do{
+    G.turn=(G.turn+1)%G.seats.length;
+    if(G.turn===0) G.round++;
+  } while(G.seats[G.turn].place && ++guard<10);
+  if(G.seats.every(function(s){return s.place;})){ G.over=true; render(); return; }
+  const s=G.seats[G.turn];
+  if(s.kind==="human" && G.seats[before].kind==="human" && before!==G.turn){
+    say("Pass the device to <b>"+esc(s.name)+"</b>.");
+  } else if(s.kind==="human"){
+    say("Your turn, <b>"+esc(s.name)+"</b>.");
+  } else say("");
+  beginTurn();
+}
+
+/* ------------------------------------------------------------------ computer player */
+function chooseCpu(moves){
+  const si=G.turn, s=G.seats[si], occ=occupancy();
+  let best=null, bestScore=-1e9;
+  moves.forEach(function(mv){
+    let sc = mv.to*0.6;
+    if(mv.to<=LAST_TRACK && !G.rules.noCapture){
+      const cell=absIndex(s.c,mv.to);
+      if(!SAFE.has(cell)){
+        (occ[cell]||[]).forEach(function(o){
+          if(o.s!==si) sc += 90 + G.seats[o.s].tokens[o.t]*0.8;
+        });
+      }
+    }
+    if(mv.to===DONE) sc += 80;
+    else if(mv.to>LAST_TRACK) sc += 45;
+    if(mv.from<0) sc += 55;
+    if(mv.to<=LAST_TRACK){
+      const cell=absIndex(s.c,mv.to);
+      if(SAFE.has(cell)) sc += 12;
+      // stepping into an enemy's firing range is worth avoiding
+      for(let d=1;d<=6;d++){
+        const back=(cell-d+52)%52;
+        (occ[back]||[]).forEach(function(o){ if(o.s!==si) sc -= 9; });
+      }
+    }
+    sc += Math.random()*4;
+    if(sc>bestScore){ bestScore=sc; best=mv; }
+  });
+  return best||moves[0];
+}
+
+/* ------------------------------------------------------------------ setup ui */
+const RULE_DEFS = [
+  ["kindStart","Kind start","A 1 or a 6 brings a token out, not just a 6."],
+  ["everyoneOut","Everyone out","All four tokens begin on the start square — a much faster game."],
+  ["noCapture","No captures","Tokens share a square instead of being sent home."],
+  ["gentle","Gentle capture","A caught token goes back six squares instead of all the way home."],
+  ["exact","Exact finish","A token must reach the centre on an exact roll."],
+  ["blocks","Blocks","Two of your tokens on one square stop opponents passing."],
+  ["captureBonus","Capture bonus","Roll again after sending someone home."],
+  ["threeSixes","Teen chhakke","Three sixes in a row and the whole turn is lost."]
+];
+
+function renderSetup(){
+  const seatHost=$("setupSeats"), cols=SEATING[setupCfg.n];
+  seatHost.innerHTML = cols.map(function(c,i){
+    return '<div class="setup-row">'+
+      '<span class="disc" style="background:'+CVAR[c]+'"></span>'+
+      '<input type="text" data-i="'+i+'" value="'+esc(setupCfg.names[i])+'" aria-label="Name for '+CNAME[c]+'" maxlength="18">'+
+      '<span class="seg" data-i="'+i+'">'+
+        '<button type="button" data-k="human" aria-pressed="'+(setupCfg.kinds[i]==="human")+'">Human</button>'+
+        '<button type="button" data-k="cpu" aria-pressed="'+(setupCfg.kinds[i]==="cpu")+'">CPU</button>'+
+      '</span>'+
+      '<label class="badge luck" style="cursor:pointer" title="An openly declared handicap — this seat shows a LUCKY badge to everyone">'+
+        '<input type="checkbox" data-luck="'+i+'" '+(setupCfg.lucky[i]?"checked":"")+' style="accent-color:var(--brass)"> luck</label>'+
+    '</div>';
+  }).join("");
+
+  seatHost.querySelectorAll('input[type=text]').forEach(function(inp){
+    inp.oninput=function(){ setupCfg.names[+inp.dataset.i]=inp.value; };
+  });
+  seatHost.querySelectorAll('.seg button').forEach(function(b){
+    b.onclick=function(){
+      const i=+b.parentNode.dataset.i;
+      setupCfg.kinds[i]=b.dataset.k;
+      if(b.dataset.k==="cpu" && /^Player \d$/.test(setupCfg.names[i])) setupCfg.names[i]="Computer";
+      if(b.dataset.k==="human" && setupCfg.names[i]==="Computer") setupCfg.names[i]="Player "+(i+1);
+      renderSetup();
+    };
+  });
+  seatHost.querySelectorAll('input[data-luck]').forEach(function(cb){
+    cb.onchange=function(){ setupCfg.lucky[+cb.dataset.luck]=cb.checked; };
+  });
+
+  $("ruleList").innerHTML = RULE_DEFS.map(function(r){
+    return '<label class="rule"><input type="checkbox" data-r="'+r[0]+'" '+(setupCfg.rules[r[0]]?"checked":"")+'>'+
+      '<span>'+r[1]+'<small>'+r[2]+'</small></span></label>';
+  }).join("");
+  $("ruleList").querySelectorAll("input").forEach(function(cb){
+    cb.onchange=function(){
+      setupCfg.rules[cb.dataset.r]=cb.checked;
+      if(cb.dataset.r==="noCapture" && cb.checked) setupCfg.rules.gentle=false;
+      if(cb.dataset.r==="gentle" && cb.checked) setupCfg.rules.noCapture=false;
+      renderSetup();
+    };
+  });
+
+  $("countSeg").querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", String(+b.dataset.n===setupCfg.n));
+    b.onclick=function(){ setupCfg.n=+b.dataset.n; renderSetup(); };
+  });
+}
+
+function showSetup(on){
+  $("setupCard").hidden=!on;
+  $("turnCard").hidden=on; $("playersCard").hidden=on; $("logCard").hidden=on;
+  if(on){ $("banner").classList.remove("show"); renderSetup(); }
+}
+function showBanner(html){ const b=$("banner"); b.innerHTML=html; b.classList.add("show"); }
+
+function clearTokens(){
+  $("boardWrap").querySelectorAll(".tok").forEach(function(el){ el.remove(); });
+}
+
+function startGame(){
+  clearTokens();
+  G=newGame(setupCfg);
+  log("Game started — "+G.seats.map(function(s){return s.name;}).join(", ")+".");
+  showSetup(false);
+  say("Youngest player first is the usual house rule — "+esc(G.seats[0].name)+" is up.");
+  beginTurn();
+}
+
+/* ------------------------------------------------------------------ persistence */
+const KEY="ludo-night-v1";
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify({g:G,c:setupCfg})); }catch(e){}
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(!raw) return false;
+    const d=JSON.parse(raw);
+    if(d && d.c) setupCfg=Object.assign(setupCfg,d.c);
+    if(d && d.g && d.g.seats && !d.g.over){
+      G=d.g; G.legal=[]; G.phase="roll";
+      showSetup(false);
+      say("Picked up where you left off.");
+      render();
+      if(G.seats[G.turn].kind==="cpu") beginTurn();
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+/* ------------------------------------------------------------------ boot */
+renderBoard();
+
+// a board at rest, tokens parked in their yards, before anyone has started
+G = newGame(setupCfg);
+renderTokens();
+
+if(!load()){ showSetup(true); }
+
+$("startBtn").onclick=startGame;
+$("newBtn").onclick=function(){ clearTokens(); G=newGame(setupCfg); renderTokens(); showSetup(true); };
+$("rollBtn").onclick=function(){ if(!$("rollBtn").disabled) doRoll(); };
+document.addEventListener("keydown",function(e){
+  if(e.key!=="r"&&e.key!=="R") return;
+  if(/^(INPUT|TEXTAREA)$/.test((e.target.tagName||""))) return;
+  if($("setupCard").hidden && !$("rollBtn").disabled) doRoll();
+});
+
+$("themeBtn").onclick=function(){
+  const r=document.documentElement;
+  const now=r.getAttribute("data-theme");
+  const dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const next = now ? (now==="dark"?"light":"dark") : (dark?"light":"dark");
+  r.setAttribute("data-theme",next);
+  try{ localStorage.setItem("ludo-theme",next); }catch(e){}
+};
+try{
+  const t=localStorage.getItem("ludo-theme");
+  if(t) document.documentElement.setAttribute("data-theme",t);
+}catch(e){}
+
+})();
+</script>
+</body>
+</html>

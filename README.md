@@ -1,6 +1,6 @@
 # Free Templates — Resumes, Invoices, Budgets, Planners & More
 
-A collection of **397 free, ready-to-use templates** in Word (`.docx`), Excel (`.xlsx`) and PDF — no signup, no login, no watermark. Download, open, edit, print. That's it.
+A collection of **398 free, ready-to-use templates** in Word (`.docx`), Excel (`.xlsx`) and PDF — no signup, no login, no watermark. Download, open, edit, print. That's it.
 
 > 🔗 **Full collection of 400+ templates, plus online & printable versions:** **[freebietemplate.com](https://www.freebietemplate.com)**
 
@@ -22,8 +22,15 @@ Everything here is free for personal and commercial use.
 | [Checklists](./checklists) | 21 | Cleaning, moving, back-to-school, camping |
 | [Certificates](./certificates) | 8 | Achievement, completion, award certificates |
 | [Printables & wall art](./printables-and-wall-art) | 13 | Quote posters, motivational prints |
-| [Games & activities](./games-and-activities) | 4 | Print-and-play Ludo board, paper dice & tokens, game-night scoresheet |
+| [Games & activities](./games-and-activities) | 5 | Print-and-play Ludo board, paper dice & tokens, game-night scoresheet, browser Ludo game |
 | [More templates](./more-templates) | 105 | Education, business, household & more |
+
+### 🎲 Play in the browser
+
+`games-and-activities/ludo-online.html` is a complete Ludo game in a single file — open it in any
+browser, on a phone or a laptop, and pass the device round the table. Two to four players, computer
+opponents for the empty seats, and the same house rules as the printable rules sheet. No install, no
+network needed once the page is open.
 
 ## ▶️ How to use
 
